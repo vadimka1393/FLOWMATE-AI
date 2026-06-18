@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlowMate AI — Арслан & Ассистент</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    body {
+      display: flex;
+      height: 100vh;
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+    /* Sidebar */
+    .sidebar {
+      width: 240px;
+      background: white;
+      border-right: 1px solid #e2e8f0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .sidebar h2 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: #0f172a;
+    }
+    .project-item {
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      transition: all 0.15s;
+    }
+    .project-item:hover {
+      background: #f1f5f9;
+    }
+    .project-item.active {
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+    .project-badge {
+      background: #ef4444;
+      color: white;
+      border-radius: 12px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .btn-analytics {
+      margin-top: auto;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      padding: 10px;
+      border-radius: 10px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.15s;
+    }
+    .btn-analytics:hover {
+      background: #f8fafc;
+    }
+    /* Main */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .header {
+      padding: 16px 24px;
+      background: white;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .header input {
+      flex: 1;
+      min-width: 200px;
+      padding: 10px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .header button {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 14px;
+      transition: background 0.15s;
+    }
+    .header button:hover {
+      background: #2563eb;
+    }
+    .board {
+      display: flex;
+      flex: 1;
+      gap: 20px;
+      padding: 20px;
+      overflow-x: auto;
+    }
+    .column {
+      background: #f8fafc;
+      border-radius: 16px;
+      padding: 16px;
+      min-width: 250px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .column h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .task-card {
+      background: white;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      cursor: grab;
+      border-left: 4px solid #3b82f6;
+      font-size: 14px;
+      transition: transform 0.1s;
+    }
+    .task-card.priority-high { border-left-color: #ef4444; }
+    .task-card.priority-medium { border-left-color: #f59e0b; }
+    .task-card.priority-low { border-left-color: #10b981; }
+    .task-card:active { cursor: grabbing; }
+    .task-title {
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .task-meta {
+      font-size: 12px;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .task-tags {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .tag {
+      background: #ede9fe;
+      color: #5b21b6;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+    /* Right Panel */
+    .right-panel {
+      width: 350px;
+      background: white;
+      border-left: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .chat-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #e2e8f0;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .voice-status {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: #f1f5f9;
+      color: #64748b;
+      transition: all 0.3s;
+    }
+    .voice-status.listening {
+      background: #ef4444;
+      color: white;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    .chat-messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #f8fafc;
+    }
+    .message {
+      padding: 10px 14px;
+      border-radius: 14px;
+      max-width: 85%;
+      font-size: 14px;
+      line-height: 1.5;
+      word-wrap: break-word;
+    }
+    .message.user {
+      align-self: flex-end;
+      background: #3b82f6;
+      color: white;
+    }
+    .message.ai {
+      align-self: flex-start;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .chat-input {
+      display: flex;
+      padding: 12px;
+      border-top: 1px solid #e2e8f0;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chat-input input {
+      flex: 1;
+      min-width: 120px;
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .chat-input button {
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.15s;
+      border: none;
+      white-space: nowrap;
+    }
+    .btn-send {
+      background: #3b82f6;
+      color: white;
+    }
+    .btn-send:hover {
+      background: #2563eb;
+    }
+    .btn-voice {
+      background: #10b981;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-voice:hover {
+      background: #059669;
+    }
+    .btn-voice.recording {
+      background: #ef4444;
+      animation: pulse 1.5s infinite;
+    }
+    .voice-hint {
+      width: 100%;
+      font-size: 11px;
+      color: #94a3b8;
+      text-align: center;
+      margin-top: 4px;
+    }
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      width: 400px;
+      max-width: 90%;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    }
+    .modal h3 { margin-bottom: 16px; }
+    .modal input, .modal select, .modal textarea {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .modal-actions button {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+      font-size: 14px;
+      background: white;
+    }
+    .modal-actions button:last-child {
+      background: #3b82f6;
+      color: white;
+      border: none;
+    }
+    /* Analytics */
+    .analytics-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+    }
+    .analytics-panel {
+      background: white;
+      border-radius: 24px;
+      padding: 28px;
+      max-width: 500px;
+      width: 90%;
+    }
+    .analytics-panel p {
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+    .analytics-panel button {
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+      font-size: 14px;
+      background: #f8fafc;
+      margin-top: 12px;
+    }
+    .hidden { display: none !important; }
+    /* Mobile */
+    @media (max-width: 850px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; gap: 8px; padding: 12px; }
+      .board { flex-direction: column; }
+      .right-panel { width: 100%; max-height: 350px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h2>🚀 FlowMate</h2>
+    <div id="projectList"></div>
+    <button class="btn-analytics" id="btnAnalytics">📊 Аналитика</button>
+  </div>
+
+  <!-- Main Board -->
+  <div class="main">
+    <div class="header">
+      <input type="text" id="searchInput" placeholder="🔍 Поиск по задачам...">
+      <button id="btnAddTask">➕ Новая задача</button>
+    </div>
+    <div class="board" id="board">
+      <div class="column" data-status="incoming" ondrop="handleDrop(event)" ondragover="event.preventDefault()">
+        <h3>📥 Входящие</h3>
+        <div class="task-list" id="list-incoming"></div>
+      </div>
+      <div class="column" data-status="in-progress" ondrop="handleDrop(event)" ondragover="event.preventDefault()">
+        <h3>⚙️ В работе</h3>
+        <div class="task-list" id="list-in-progress"></div>
+      </div>
+      <div class="column" data-status="review" ondrop="handleDrop(event)" ondragover="event.preventDefault()">
+        <h3>👀 На проверке</h3>
+        <div class="task-list" id="list-review"></div>
+      </div>
+      <div class="column" data-status="done" ondrop="handleDrop(event)" ondragover="event.preventDefault()">
+        <h3>✅ Готово</h3>
+        <div class="task-list" id="list-done"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right AI Chat -->
+  <div class="right-panel">
+    <div class="chat-header">
+      <span>🤖 AI-ассистент</span>
+      <span class="voice-status" id="voiceStatus">🎤 Голос готов</span>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="message ai">Привет! Я помогу не потерять задачи. Напиши или скажи голосом «создай задачу ...», чтобы я сразу добавил её во Входящие.</div>
+    </div>
+    <div class="chat-input">
+      <input type="text" id="chatInput" placeholder="Напиши или скажи голосом...">
+      <button id="btnSendChat" class="btn-send">▶</button>
+      <button id="btnVoice" class="btn-voice">🎤 Голос</button>
+      <div class="voice-hint">Нажми 🎤 и говори. Повторное нажатие — отправить.</div>
+    </div>
+  </div>
+
+  <!-- Task Edit Modal -->
+  <div class="modal-overlay hidden" id="modalOverlay">
+    <div class="modal">
+      <h3 id="modalTitle">Новая задача</h3>
+      <input type="text" id="taskName" placeholder="Название задачи">
+      <textarea id="taskDesc" placeholder="Описание (необязательно)" rows="2"></textarea>
+      <select id="taskPriority">
+        <option value="medium">Средний приоритет</option>
+        <option value="high">Высокий</option>
+        <option value="low">Низкий</option>
+      </select>
+      <input type="date" id="taskDeadline">
+      <select id="taskProject"></select>
+      <input type="text" id="taskTags" placeholder="Теги через запятую">
+      <div class="modal-actions">
+        <button id="btnCancelModal">Отмена</button>
+        <button id="btnSaveTask">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Analytics Panel -->
+  <div class="analytics-overlay hidden" id="analyticsOverlay">
+    <div class="analytics-panel">
+      <h3>📊 Аналитика задач</h3>
+      <div id="analyticsContent"></div>
+      <button id="btnCloseAnalytics">Закрыть</button>
+    </div>
+  </div>
+
+  <script>
+    // ---------- DATA ----------
+    var STORAGE_KEY = 'flowmate_tasks';
+    var DEFAULT_PROJECTS = ['Запуск курса', 'Контент-план', 'Личное', 'Продуктовая аналитика'];
+
+    var tasks = [];
+    var currentProject = DEFAULT_PROJECTS[0];
+    var editingTaskId = null;
+
+    // ---------- VOICE RECOGNITION ----------
+    var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var recognition = null;
+    var isRecording = false;
+    var finalTranscript = '';
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'ru-RU';
+      recognition.interimResults = true;
+      recognition.continuous = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onresult = function(event) {
+        var interimTranscript = '';
+        for (var i = event.resultIndex; i < event.results.length; i++) {
+          var transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript + ' ';
+          } else {
+            interimTranscript += transcript;
+          }
+        }
+        
+        var chatInput = document.getElementById('chatInput');
+        chatInput.value = (finalTranscript + interimTranscript).trim();
+        chatInput.focus();
+      };
+
+      recognition.onerror = function(event) {
+        console.error('Ошибка распознавания:', event.error);
+        var statusEl = document.getElementById('voiceStatus');
+        if (event.error === 'not-allowed') {
+          statusEl.textContent = '🚫 Нет доступа к микрофону';
+          statusEl.classList.remove('listening');
+          addChatMessage('ai', '❌ Нет доступа к микрофону. Разрешите использование микрофона в настройках браузера.');
+        } else if (event.error === 'no-speech') {
+          statusEl.textContent = '🔇 Не слышу речь';
+        } else {
+          statusEl.textContent = '⚠️ Ошибка: ' + event.error;
+        }
+        stopRecording();
+      };
+
+      recognition.onend = function() {
+        if (isRecording) {
+          try {
+            recognition.start();
+          } catch(e) {
+            stopRecording();
+          }
+        }
+      };
+
+      recognition.onstart = function() {
+        var statusEl = document.getElementById('voiceStatus');
+        statusEl.textContent = '🔴 Слушаю...';
+        statusEl.classList.add('listening');
+      };
+    }
+
+    function startRecording() {
+      if (!recognition) {
+        addChatMessage('ai', '❌ Ваш браузер не поддерживает голосовой ввод. Попробуйте Chrome или Edge.');
+        return;
+      }
+
+      finalTranscript = '';
+      document.getElementById('chatInput').value = '';
+      isRecording = true;
+      
+      var voiceBtn = document.getElementById('btnVoice');
+      voiceBtn.classList.add('recording');
+      voiceBtn.innerHTML = '⏹ Стоп';
+      
+      try {
+        recognition.start();
+        addChatMessage('ai', '🎤 Говорите... Я слушаю. Нажмите ⏹ для отправки.');
+      } catch(e) {
+        console.error('Ошибка старта записи:', e);
+        stopRecording();
+      }
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      
+      var voiceBtn = document.getElementById('btnVoice');
+      voiceBtn.classList.remove('recording');
+      voiceBtn.innerHTML = '🎤 Голос';
+      
+      var statusEl = document.getElementById('voiceStatus');
+      statusEl.textContent = '🎤 Голос готов';
+      statusEl.classList.remove('listening');
+      
+      try {
+        recognition.stop();
+      } catch(e) {}
+      
+      var chatInput = document.getElementById('chatInput');
+      if (chatInput.value.trim()) {
+        processChatInput();
+      }
+    }
+
+    function toggleVoice() {
+      if (isRecording) {
+        stopRecording();
+      } else {
+        startRecording();
+      }
+    }
+
+    // ---------- LOAD / SAVE ----------
+    function loadTasks() {
+      var stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        try { tasks = JSON.parse(stored); } catch(e) { tasks = []; }
+      } else {
+        tasks = [
+          { id: '1', title: 'Продумать темы вебинаров', desc: '', priority: 'medium', deadline: '2026-06-22', project: 'Запуск курса', tags: ['курс','идеи'], status: 'incoming' },
+          { id: '2', title: 'Сверстать презентацию', desc: '', priority: 'high', deadline: '2026-06-20', project: 'Запуск курса', tags: ['дизайн'], status: 'in-progress' },
+          { id: '3', title: 'Написать пост для блога', desc: '', priority: 'low', deadline: '2026-06-25', project: 'Контент-план', tags: ['smm'], status: 'incoming' }
+        ];
+      }
+    }
+
+    function saveTasks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    // ---------- RENDER ----------
+    function renderProjects() {
+      var list = document.getElementById('projectList');
+      var projectCounts = {};
+      tasks.forEach(function(t) {
+        projectCounts[t.project] = (projectCounts[t.project] || 0) + 1;
+      });
+
+      list.innerHTML = DEFAULT_PROJECTS.map(function(p) {
+        var count = projectCounts[p] || 0;
+        var active = p === currentProject ? 'active' : '';
+        var badgeHTML = count ? '<span class="project-badge">' + count + '</span>' : '';
+        return '<div class="project-item ' + active + '" data-project="' + p + '">' +
+               '<span>' + p + '</span>' + badgeHTML + '</div>';
+      }).join('');
+
+      var select = document.getElementById('taskProject');
+      select.innerHTML = DEFAULT_PROJECTS.map(function(p) {
+        return '<option value="' + p + '"' + (p === currentProject ? ' selected' : '') + '>' + p + '</option>';
+      }).join('');
+    }
+
+    function renderBoard() {
+      var searchText = document.getElementById('searchInput').value.toLowerCase();
+
+      var filtered = tasks.filter(function(t) {
+        var matchProject = t.project === currentProject;
+        var matchSearch = !searchText || t.title.toLowerCase().indexOf(searchText) !== -1 || t.tags.some(function(tag) { return tag.toLowerCase().indexOf(searchText) !== -1; });
+        return matchProject && matchSearch;
+      });
+
+      ['incoming','in-progress','review','done'].forEach(function(status) {
+        var listEl = document.getElementById('list-' + status);
+        var statusTasks = filtered.filter(function(t) { return t.status === status; });
+
+        listEl.innerHTML = statusTasks.map(function(task) {
+          var priorityClass = 'priority-' + task.priority;
+          var tagsHTML = '';
+          if (task.tags && task.tags.length) {
+            tagsHTML = '<div class="task-tags">' + task.tags.map(function(tag) {
+              return '<span class="tag">' + escapeHtml(tag) + '</span>';
+            }).join('') + '</div>';
+          }
+
+          return '<div class="task-card ' + priorityClass + '" draggable="true" data-id="' + task.id + '" ondragstart="handleDragStart(event)">' +
+            '<div class="task-title">' + escapeHtml(task.title) + '</div>' +
+            tagsHTML +
+            '<div class="task-meta">' +
+            '<span>&#128197; ' + (task.deadline || 'без срока') + '</span>' +
+            '<span style="cursor:pointer;" onclick="event.stopPropagation(); openEditModal(\'' + task.id + '\')">&#9998;&#65039;</span>' +
+            '</div></div>';
+        }).join('');
+      });
+    }
+
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>"]/g, function(m) {
+        if (m === '&') return '&amp;';
+        if (m === '<') return '&lt;';
+        if (m === '>') return '&gt;';
+        if (m === '"') return '&quot;';
+        return m;
+      });
+    }
+
+    function updateUI() {
+      renderProjects();
+      renderBoard();
+      updateProjectBadges();
+    }
+
+    function updateProjectBadges() {
+      document.querySelectorAll('.project-item').forEach(function(el) {
+        var project = el.dataset.project;
+        var count = tasks.filter(function(t) { return t.project === project; }).length;
+        var badge = el.querySelector('.project-badge');
+        if (count) {
+          if (!badge) {
+            var newBadge = document.createElement('span');
+            newBadge.className = 'project-badge';
+            newBadge.textContent = count;
+            el.appendChild(newBadge);
+          } else {
+            badge.textContent = count;
+          }
+        } else {
+          if (badge) badge.remove();
+        }
+      });
+    }
+
+    // ---------- DRAG & DROP ----------
+    var draggedTaskId = null;
+
+    function handleDragStart(e) {
+      var card = e.target.closest('.task-card');
+      draggedTaskId = card ? card.dataset.id : null;
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      var column = e.target.closest('.column');
+      if (!column || !draggedTaskId) return;
+      var newStatus = column.dataset.status;
+      var task = tasks.find(function(t) { return t.id === draggedTaskId; });
+      if (task) {
+        task.status = newStatus;
+        saveTasks();
+        updateUI();
+        if (newStatus === 'review') {
+          addChatMessage('ai', '📌 Задача «' + task.title + '» отправлена на проверку Арслану.');
+        }
+      }
+      draggedTaskId = null;
+    }
+
+    // ---------- MODAL ----------
+    function openNewModal() {
+      editingTaskId = null;
+      document.getElementById('modalTitle').textContent = 'Новая задача';
+      document.getElementById('taskName').value = '';
+      document.getElementById('taskDesc').value = '';
+      document.getElementById('taskPriority').value = 'medium';
+      document.getElementById('taskDeadline').value = '';
+      document.getElementById('taskTags').value = '';
+      document.getElementById('taskProject').value = currentProject;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+
+    function openEditModal(taskId) {
+      var task = tasks.find(function(t) { return t.id === taskId; });
+      if (!task) return;
+      editingTaskId = taskId;
+      document.getElementById('modalTitle').textContent = 'Редактирование задачи';
+      document.getElementById('taskName').value = task.title;
+      document.getElementById('taskDesc').value = task.desc || '';
+      document.getElementById('taskPriority').value = task.priority;
+      document.getElementById('taskDeadline').value = task.deadline || '';
+      document.getElementById('taskTags').value = task.tags.join(', ');
+      document.getElementById('taskProject').value = task.project;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.add('hidden');
+      editingTaskId = null;
+    }
+
+    function saveTaskFromModal() {
+      var title = document.getElementById('taskName').value.trim();
+      if (!title) {
+        alert('Введите название задачи');
+        return;
+      }
+
+      var taskData = {
+        title: title,
+        desc: document.getElementById('taskDesc').value.trim(),
+        priority: document.getElementById('taskPriority').value,
+        deadline: document.getElementById('taskDeadline').value,
+        project: document.getElementById('taskProject').value,
+        tags: document.getElementById('taskTags').value.split(',').map(function(t) { return t.trim(); }).filter(Boolean),
+        status: editingTaskId ? (tasks.find(function(t) { return t.id === editingTaskId; }) || {}).status || 'incoming' : 'incoming'
+      };
+
+      if (editingTaskId) {
+        var idx = tasks.findIndex(function(t) { return t.id === editingTaskId; });
+        if (idx !== -1) {
+          tasks[idx] = Object.assign({}, tasks[idx], taskData);
+        }
+      } else {
+        tasks.push(Object.assign({ id: Date.now().toString() }, taskData));
+      }
+
+      saveTasks();
+      closeModal();
+      updateUI();
+    }
+
+    // ---------- AI CHAT ----------
+    function addChatMessage(sender, text) {
+      var chat = document.getElementById('chatMessages');
+      var div = document.createElement('div');
+      div.className = 'message ' + sender;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function processChatInput() {
+      var input = document.getElementById('chatInput');
+      var text = input.value.trim();
+      if (!text) return;
+
+      addChatMessage('user', text);
+
+      var lowerText = text.toLowerCase();
+
+      if (lowerText.indexOf('создай задач') !== -1 || lowerText.indexOf('добавь задач') !== -1) {
+        var title = text.replace(/создай задачу|добавь задачу|задачу/gi, '').trim();
+        if (!title) title = 'Новая задача от AI';
+
+        var newTask = {
+          id: Date.now().toString(),
+          title: title,
+          desc: '',
+          priority: 'medium',
+          deadline: new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0],
+          project: currentProject,
+          tags: ['AI'],
+          status: 'incoming'
+        };
+
+        tasks.push(newTask);
+        saveTasks();
+        updateUI();
+        addChatMessage('ai', '✅ Создана задача «' + title + '» (Входящие, средний приоритет, дедлайн ' + newTask.deadline + ')');
+      } else if (lowerText.indexOf('аналитик') !== -1 || lowerText.indexOf('статус') !== -1 || lowerText.indexOf('статистик') !== -1) {
+        showAnalytics();
+        addChatMessage('ai', '📊 Открыла панель аналитики.');
+      } else if (lowerText.indexOf('привет') !== -1 || lowerText.indexOf('hi') !== -1 || lowerText.indexOf('здравствуй') !== -1) {
+        addChatMessage('ai', 'Привет! Я AI-ассистент FlowMate. Напиши или скажи «создай задачу ...» и я добавлю её на доску.');
+      } else if (lowerText.indexOf('help') !== -1 || lowerText.indexOf('помощ') !== -1 || lowerText.indexOf('команд') !== -1 || lowerText.indexOf('что ты умеешь') !== -1) {
+        addChatMessage('ai', '📋 Мои команды:\n• «создай задачу [название]» — добавить задачу\n• «аналитика» или «статус» — показать статистику\n• «привет» — поздороваться\n• «помощь» — список команд\n\n🎤 Также работаю с голосом — нажми кнопку микрофона!');
+      } else {
+        addChatMessage('ai', 'Поняла! Я могу создавать задачи, если напишешь или скажешь «создай задачу ...». Напиши «помощь» для списка команд.');
+      }
+
+      input.value = '';
+      input.focus();
+    }
+
+    // ---------- ANALYTICS ----------
+    function showAnalytics() {
+      var total = tasks.length;
+      var done = tasks.filter(function(t) { return t.status === 'done'; }).length;
+      var review = tasks.filter(function(t) { return t.status === 'review'; }).length;
+      var inProgress = tasks.filter(function(t) { return t.status === 'in-progress'; }).length;
+      var incoming = tasks.filter(function(t) { return t.status === 'incoming'; }).length;
+      var overdue = tasks.filter(function(t) { return t.deadline && new Date(t.deadline) < new Date() && t.status !== 'done'; }).length;
+
+      document.getElementById('analyticsContent').innerHTML =
+        '<p>📌 Всего задач: <strong>' + total + '</strong></p>' +
+        '<p>✅ Выполнено: ' + done + ' | 🔄 В работе: ' + inProgress + ' | 👀 На проверке: ' + review + ' | 📥 Входящие: ' + incoming + '</p>' +
+        '<p>⏰ Просрочено: <strong style="color:#ef4444;">' + overdue + '</strong></p>' +
+        '<p>📊 Загрузка: ' + Math.round((inProgress + review) / Math.max(total, 1) * 100) + '%</p>';
+
+      document.getElementById('analyticsOverlay').classList.remove('hidden');
+    }
+
+    function closeAnalytics() {
+      document.getElementById('analyticsOverlay').classList.add('hidden');
+    }
+
+    // ---------- EVENT LISTENERS ----------
+    document.getElementById('btnAddTask').addEventListener('click', openNewModal);
+    document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+    document.getElementById('btnSaveTask').addEventListener('click', saveTaskFromModal);
+    document.getElementById('searchInput').addEventListener('input', renderBoard);
+    document.getElementById('btnSendChat').addEventListener('click', processChatInput);
+    document.getElementById('btnVoice').addEventListener('click', toggleVoice);
+    
+    document.getElementById('chatInput').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        if (isRecording) {
+          stopRecording();
+        } else {
+          processChatInput();
+        }
+      }
+    });
+    
+    document.getElementById('btnAnalytics').addEventListener('click', showAnalytics);
+    document.getElementById('btnCloseAnalytics').addEventListener('click', closeAnalytics);
+
+    document.getElementById('projectList').addEventListener('click', function(e) {
+      var item = e.target.closest('.project-item');
+      if (item) {
+        currentProject = item.dataset.project;
+        document.querySelectorAll('.project-item').forEach(function(el) { el.classList.remove('active'); });
+        item.classList.add('active');
+        updateUI();
+      }
+    });
+
+    document.getElementById('modalOverlay').addEventListener('click', function(e) {
+      if (e.target === document.getElementById('modalOverlay')) closeModal();
+    });
+    document.getElementById('analyticsOverlay').addEventListener('click', function(e) {
+      if (e.target === document.getElementById('analyticsOverlay')) closeAnalytics();
+    });
+
+    // Горячие клавиши
+    document.addEventListener('keydown', function(e) {
+      // Ctrl+Shift+M — голосовой ввод
+      if (e.ctrlKey && e.shiftKey && e.key === 'M') {
+        e.preventDefault();
+        toggleVoice();
+      }
+      // Escape — закрыть модалки и остановить запись
+      if (e.key === 'Escape') {
+        closeModal();
+        closeAnalytics();
+        if (isRecording) stopRecording();
+      }
+    });
+
+    // ---------- INIT ----------
+    loadTasks();
+    updateUI();
+    
+    // Показываем статус поддержки голоса
+    if (!SpeechRecognition) {
+      document.getElementById('voiceStatus').textContent = '⚠️ Браузер не поддерживает';
+      document.getElementById('btnVoice').style.opacity = '0.5';
+      document.getElementById('btnVoice').title = 'Голосовой ввод не поддерживается вашим браузером';
+      document.getElementById('btnVoice').disabled = true;
+    }
+    
+    console.log('🚀 FlowMate AI запущен! Готов к работе. Голосовой ввод: ' + (SpeechRecognition ? '✅' : '❌'));
+  </script>
+</body>
+</html>
